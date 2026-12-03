@@ -1101,6 +1101,26 @@ namespace dxvk {
     HRESULT InitialReset(D3DPRESENT_PARAMETERS* pPresentationParameters, D3DDISPLAYMODEEX* pFullscreenDisplayMode);
 
     /**
+     * \brief amdgpu-wddm ddi-engine: initial state of a D3D9 DDI device
+     *
+     * The runtime owns the swap chain under the DDI: no implicit swap chain, no auto depth stencil. The
+     * shell binds the runtime's back buffer with SetRenderTarget.
+     */
+    HRESULT DdiInitialReset();
+
+    /**
+     * \brief amdgpu-wddm ddi-engine: a surface on an image the shell created on a runtime allocation
+     */
+    HRESULT DdiCreateSurfaceFromImage(
+            UINT                Width,
+            UINT                Height,
+            D3DFORMAT           Format,
+            DWORD               Usage,
+            VkImage             Image,
+            VkImageTiling       Tiling,
+            IDirect3DSurface9** ppSurface);
+
+    /**
      * \brief Returns the allocator used for unmappable system memory texture data
      */
     MemoryFilePool* GetAllocator() {

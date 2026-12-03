@@ -4,7 +4,7 @@
  * UserModeDriverName DLL) and its DXVK engine ("engine", amdgpu_wddm_dxvk.dll, DXVK fork branch
  * amdgpu-wddm/ddi-engine).
  *
- * Revision r7, ABI 1.4. This file in the DXVK fork is the only copy; the shell includes it from the DXVK
+ * Revision r8, ABI 1.5. This file in the DXVK fork is the only copy; the shell includes it from the DXVK
  * source checkout it builds against, like its other DXVK-facing headers.
  *
  * Versions. A minor version adds and never changes: an engine of minor n serves a shell built for any minor
@@ -22,6 +22,10 @@
  *   1.4  r6: IBc250DxvkDevice4 (TrimMemory; TakeDeferredError for the errors of calls that return nothing).
  *        Running out of memory is no longer fatal: creation methods and Map return E_OUTOFMEMORY (E6). Before
  *        1.4 an allocation that found no memory ended the process.
+ *   1.5  r8: CreateDevice9 (a new member at the end of BC250_DXVK_ENGINE_FUNCS) and IBc250DxvkDevice9: DXVK's D3D9
+ *        device behind the D3D9 DDI of the same shell (docs/d3d9-ddi.md in ps4-uefi). Same create info, same
+ *        rules E1-E6 with IDirect3DDevice9Ex in place of the D3D11 interfaces. An engine of 1.4 has no
+ *        CreateDevice9: the shell sees a BC250_DXVK_ENGINE_FUNCS without it (Size) and offers no D3D9.
  *   1.4  r7: no interface change. The engine DLL is amdgpu_wddm_dxvk.dll (was bc250dxvk.dll); AbiVersion and
  *        the Map error mapping are stated precisely (E6, BC250_DXVK_DEVICE_CREATE_INFO).
  *
@@ -100,10 +104,11 @@
 
 #include <windows.h>
 #include <d3d11_4.h>
+#include <d3d9.h>
 #include <vulkan/vulkan.h>
 
 #define BC250_DXVK_ENGINE_ABI_MAJOR 1u
-#define BC250_DXVK_ENGINE_ABI_MINOR 4u
+#define BC250_DXVK_ENGINE_ABI_MINOR 5u
 #define BC250_DXVK_ENGINE_ABI_VERSION ((BC250_DXVK_ENGINE_ABI_MAJOR << 16) | BC250_DXVK_ENGINE_ABI_MINOR)
 
 /* The Vulkan objects the shell owns (E1). */
@@ -407,6 +412,24 @@ IBc250DxvkDevice4 : public IBc250DxvkDevice3 {
     virtual HRESULT STDMETHODCALLTYPE TakeDeferredError() = 0;
 };
 
+/* ABI 1.5: the D3D9 device. Rules E1-E6 hold with IDirect3DDevice9Ex for the D3D11 interfaces. */
+MIDL_INTERFACE("6f0e3a52-8c1d-4b7e-9a51-2d8c4f7b9e13")
+IBc250DxvkDevice9 : public IUnknown {
+    /* the engine's IDirect3DDevice9Ex (riid IDirect3DDevice9 or IDirect3DDevice9Ex) */
+    virtual HRESULT STDMETHODCALLTYPE GetD3D9Device(REFIID riid, void **device) = 0;
+    /* the VkImageCreateInfo (format, usage, flags; extent and tiling as given) of a render target surface the
+       shell creates on a runtime allocation (E5); E_INVALIDARG when the format needs a conversion image */
+    virtual HRESULT STDMETHODCALLTYPE GetSurfaceImageCreateInfo(UINT width, UINT height, D3DFORMAT format,
+        DWORD usage, VkImageCreateInfo *info) = 0;
+    /* a render target surface on the shell's image (E5); the engine never destroys the image */
+    virtual HRESULT STDMETHODCALLTYPE CreateSurfaceFromImage(UINT width, UINT height, D3DFORMAT format,
+        DWORD usage, VkImage image, VkImageTiling tiling, IDirect3DSurface9 **surface) = 0;
+    /* E3: every command recorded so far submitted, before the shell's pfnPresentCb */
+    virtual HRESULT STDMETHODCALLTYPE SubmitForPresent(IDirect3DSurface9 *source) = 0;
+    /* E5: no GPU work on the resource is outstanding when this returns */
+    virtual HRESULT STDMETHODCALLTYPE WaitForResourceIdle(IDirect3DResource9 *resource) = 0;
+};
+
 struct BC250_DXVK_ENGINE_FUNCS {
     UINT32 Size;
     UINT32 AbiVersion;                             /* filled by the engine */
@@ -418,6 +441,8 @@ struct BC250_DXVK_ENGINE_FUNCS {
 
     /* Inside the shell's DDI CreateDevice, after vkCreateDevice. */
     HRESULT (APIENTRY *CreateDevice)(const BC250_DXVK_DEVICE_CREATE_INFO *info, IBc250DxvkDevice **device);
+    /* ABI 1.5. FeatureLevel of the create info is ignored. */
+    HRESULT (APIENTRY *CreateDevice9)(const BC250_DXVK_DEVICE_CREATE_INFO *info, IBc250DxvkDevice9 **device);
 };
 
 /* The one export of amdgpu_wddm_dxvk.dll. abiVersion as BC250_DXVK_DEVICE_CREATE_INFO::AbiVersion; E_NOINTERFACE

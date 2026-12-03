@@ -479,6 +479,14 @@ namespace dxvk {
     if (imageInfo.tiling == VK_IMAGE_TILING_OPTIMAL && imageInfo.sharing.mode == DxvkSharedHandleMode::None)
       imageInfo.layout = OptimizeLayout(imageInfo.usage);
 
+    if (m_desc.ImportedImage != VK_NULL_HANDLE) {
+      // the runtime owns this memory: GENERAL layout, shared, the shell's tiling (as D3D11's WrapImage)
+      imageInfo.tiling = m_desc.ImportedTiling;
+      imageInfo.layout = VK_IMAGE_LAYOUT_GENERAL;
+      imageInfo.shared = true;
+      return m_device->GetDXVKDevice()->importImage(imageInfo, m_desc.ImportedImage, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    }
+
     // Check if we can actually create the image
     if (!CheckImageSupport(&imageInfo, imageInfo.tiling))
       return nullptr;

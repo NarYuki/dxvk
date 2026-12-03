@@ -83,8 +83,23 @@ namespace dxvk {
   }
 
 
+  D3D9InterfaceEx::D3D9InterfaceEx(
+    const Rc<DxvkInstance>& instance,
+    const Rc<DxvkAdapter>&  adapter)
+    : m_instance           ( instance )
+    , m_importedInstance   ( true )
+    , m_legacyD3DBridge    ( this )
+    , m_d3d9Options        ( nullptr, m_instance->config() )
+    , m_d3d9Interop        ( this )
+    , m_d3d9VkExtInterface ( this ) {
+    m_adapters.emplace_back(new D3D9Adapter(this, nullptr, m_instance, adapter, 0, 0));
+    m_d3dCompatibility.set(D3DCompatibility::D3D9Ex);
+  }
+
+
   D3D9InterfaceEx::~D3D9InterfaceEx() {
-    g_dxvkInstance.release();
+    if (!m_importedInstance)
+      g_dxvkInstance.release();
   }
 
 

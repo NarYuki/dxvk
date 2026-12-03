@@ -1,5 +1,6 @@
 // amdgpu_wddm_dxvk.dll entry point: the engine functions of bc250_dxvk_engine.h.
 
+#include <cstddef>
 #include <cstring>
 #include <vector>
 
@@ -257,7 +258,20 @@ namespace dxvk::ddi {
       }
     }
 
+
   }
+
+}
+
+
+namespace dxvk::ddi {
+
+  // shared with ddi_device9.cpp (ddi_common.h)
+  Rc<DxvkInstance> EngineImportInstance(const BC250_DXVK_VULKAN_INSTANCE* vk) { return ImportInstance(vk); }
+  Rc<DxvkAdapter> EngineFindAdapter(const Rc<DxvkInstance>& instance, VkPhysicalDevice handle) {
+    return FindAdapter(instance, handle);
+  }
+  bool EngineIsValidInstance(const BC250_DXVK_VULKAN_INSTANCE* vk) { return IsValidInstance(vk); }
 
 }
 
@@ -267,7 +281,8 @@ extern "C" HRESULT APIENTRY Bc250DxvkEngineGetFuncs(
         BC250_DXVK_ENGINE_FUNCS*  funcs) {
   using namespace dxvk::ddi;
 
-  if (!funcs || funcs->Size < sizeof(*funcs))
+  // a shell of ABI 1.4 passes the smaller table, without CreateDevice9
+  if (!funcs || funcs->Size < offsetof(BC250_DXVK_ENGINE_FUNCS, CreateDevice9))
     return E_INVALIDARG;
 
   if ((abiVersion >> 16) != BC250_DXVK_ENGINE_ABI_MAJOR)
@@ -278,5 +293,9 @@ extern "C" HRESULT APIENTRY Bc250DxvkEngineGetFuncs(
   funcs->FreeDeviceRequirements   = &FreeDeviceRequirements;
   funcs->GetAdapterInfo           = &GetAdapterInfo;
   funcs->CreateDevice             = &CreateDevice;
+
+  if (funcs->Size >= sizeof(*funcs))
+    funcs->CreateDevice9          = &EngineCreateDevice9;
+
   return S_OK;
 }

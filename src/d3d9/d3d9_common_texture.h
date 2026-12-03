@@ -51,6 +51,10 @@ namespace dxvk {
 
     // Additional parameters for ID3D9VkInteropDevice
     VkImageUsageFlags   ImageUsage = 0;
+
+    // amdgpu-wddm ddi-engine: an image the shell created on a runtime allocation (it keeps ownership)
+    VkImage             ImportedImage  = VK_NULL_HANDLE;
+    VkImageTiling       ImportedTiling = VK_IMAGE_TILING_OPTIMAL;
   };
 
   struct D3D9ColorView {

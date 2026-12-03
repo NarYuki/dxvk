@@ -7,10 +7,11 @@ ddi_src = [
   'ddi_engine.cpp',
   'ddi_device.cpp',
   'ddi_shader.cpp',
+  'ddi_device9.cpp',
 ]
 
-amdgpu_wddm_dxvk_dll = shared_library('amdgpu_wddm_dxvk', d3d11_engine_src + ddi_src,
-    glsl_generator.process(d3d11_engine_shaders),
+amdgpu_wddm_dxvk_dll = shared_library('amdgpu_wddm_dxvk', d3d11_engine_src + d3d9_engine_src + ddi_src,
+    glsl_generator.process(d3d11_engine_shaders), glsl_generator.process(d3d9_engine_shaders),
   dependencies        : [ lib_gdi32, lib_dxgi, dxvk_dep, dxbc_spirv_dep ],
   include_directories : dxvk_include_path,
   install             : true,

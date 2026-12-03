@@ -24,6 +24,12 @@ namespace dxvk {
         const D3D9ON12_ARGS* pOverrideList,
               uint32_t       OverrideCount);
 
+    // amdgpu-wddm ddi-engine: a D3D9 interface over the shell's imported instance and its one adapter (the
+    // D3D9 DDI device, docs/d3d9-ddi.md in ps4-uefi). No global instance, no display enumeration.
+    D3D9InterfaceEx(
+        const Rc<DxvkInstance>& instance,
+        const Rc<DxvkAdapter>&  adapter);
+
     ~D3D9InterfaceEx();
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject);
@@ -177,6 +183,8 @@ namespace dxvk {
     }
 
     Rc<DxvkInstance>              m_instance;
+
+    bool                          m_importedInstance = false;
 
     DxvkLegacyD3DInterfaceBridge  m_legacyD3DBridge;
     D3DCompatibilityFlags         m_d3dCompatibility;

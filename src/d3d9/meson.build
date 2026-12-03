@@ -52,6 +52,16 @@ d3d9_src = [
   'd3d9_shader_analysis.cpp',
 ]
 
+# The DDI engine (src/ddi) compiles the same D3D9 sources into amdgpu_wddm_dxvk.dll, without the application
+# entry points of d3d9_main.cpp (their DLLEXPORT would export them from the engine as well).
+d3d9_engine_src = []
+foreach f : d3d9_src
+  if f != 'd3d9_main.cpp'
+    d3d9_engine_src += files(f)
+  endif
+endforeach
+d3d9_engine_shaders = d3d9_shaders
+
 d3d9_ld_args      = []
 d3d9_link_depends = []
 

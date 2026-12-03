@@ -8998,6 +8998,69 @@ namespace dxvk {
   }
 
 
+  HRESULT D3D9DeviceEx::DdiInitialReset() {
+    D3DPRESENT_PARAMETERS params = { };
+    params.BackBufferWidth  = 1;
+    params.BackBufferHeight = 1;
+    params.BackBufferFormat = D3DFMT_X8R8G8B8;
+    params.BackBufferCount  = 1;
+    params.SwapEffect       = D3DSWAPEFFECT_DISCARD;
+    params.Windowed         = TRUE;
+    ResetState(&params);
+
+    ExecuteFlush(false);
+    SynchronizeCsThread(DxvkCsThread::SynchronizeAll);
+    return D3D_OK;
+  }
+
+
+  HRESULT D3D9DeviceEx::DdiCreateSurfaceFromImage(
+          UINT                Width,
+          UINT                Height,
+          D3DFORMAT           Format,
+          DWORD               Usage,
+          VkImage             Image,
+          VkImageTiling       Tiling,
+          IDirect3DSurface9** ppSurface) {
+    InitReturnPtr(ppSurface);
+
+    if (ppSurface == nullptr || Image == VK_NULL_HANDLE)
+      return D3DERR_INVALIDCALL;
+
+    D3D9_COMMON_TEXTURE_DESC desc;
+    desc.Width              = Width;
+    desc.Height             = Height;
+    desc.Depth              = 1;
+    desc.ArraySize          = 1;
+    desc.MipLevels          = 1;
+    desc.Usage              = Usage | D3DUSAGE_RENDERTARGET;
+    desc.Format             = EnumerateFormat(Format);
+    desc.Pool               = D3DPOOL_DEFAULT;
+    desc.MultiSample        = D3DMULTISAMPLE_NONE;
+    desc.MultisampleQuality = 0;
+    desc.Discard            = FALSE;
+    desc.IsBackBuffer       = TRUE;
+    desc.IsAttachmentOnly   = FALSE;
+    desc.IsLockable         = TRUE;
+    desc.ImportedImage      = Image;
+    desc.ImportedTiling     = Tiling;
+
+    if (FAILED(D3D9CommonTexture::NormalizeTextureProperties(this, D3DRTYPE_SURFACE, &desc)))
+      return D3DERR_INVALIDCALL;
+
+    try {
+      const Com<D3D9Surface> surface = new D3D9Surface(this, &desc, m_d3dCompatibility.test(D3DCompatibility::D3D9Ex), nullptr, nullptr);
+      m_initializer->InitTexture(surface->GetCommonTexture());
+      *ppSurface = surface.ref();
+      return D3D_OK;
+    }
+    catch (const DxvkError& e) {
+      Logger::err(e.message());
+      return D3DERR_INVALIDCALL;
+    }
+  }
+
+
   void D3D9DeviceEx::TrackBufferMappingBufferSequenceNumber(
         D3D9CommonBuffer* pResource) {
     uint64_t sequenceNumber = GetCurrentSequenceNumber();

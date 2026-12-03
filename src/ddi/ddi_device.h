@@ -14,34 +14,9 @@
 #include "../d3d11/d3d11_device.h"
 #include "../d3d11/d3d11_context_imm.h"
 
-#include "bc250_dxvk_engine.h"
+#include "ddi_common.h"
 
 namespace dxvk::ddi {
-
-  /**
-   * \brief The shell's Log service as the process's DXVK log sink
-   *
-   * Registered from the start of CreateDevice until the device's final release.
-   */
-  class ShellLogSink {
-
-  public:
-
-    ShellLogSink(const BC250_DXVK_SHELL_SERVICES& Services);
-    ~ShellLogSink();
-
-    ShellLogSink             (const ShellLogSink&) = delete;
-    ShellLogSink& operator = (const ShellLogSink&) = delete;
-
-  private:
-
-    void* m_shell;
-    void (APIENTRY *m_log)(void *shell, UINT32 level, const char *message);
-
-    static void Emit(void* context, LogLevel level, const char* line);
-
-  };
-
 
   class Bc250DxvkDevice : public ComObject<IBc250DxvkDevice4> {
 
