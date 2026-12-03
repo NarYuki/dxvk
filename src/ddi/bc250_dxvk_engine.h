@@ -24,7 +24,7 @@
  *        1.4 an allocation that found no memory ended the process.
  *   1.5  r8: CreateDevice9 (a new member at the end of BC250_DXVK_ENGINE_FUNCS) and IBc250DxvkDevice9: DXVK's D3D9
  *        device behind the D3D9 DDI of the same shell (docs/d3d9-ddi.md in ps4-uefi). Same create info, same
- *        rules E1-E6 with IDirect3DDevice9Ex in place of the D3D11 interfaces. An engine of 1.4 has no
+ *        rules E1-E6 with IDirect3DDevice9 in place of the D3D11 interfaces. An engine of 1.4 has no
  *        CreateDevice9: the shell sees a BC250_DXVK_ENGINE_FUNCS without it (Size) and offers no D3D9.
  *   1.4  r7: no interface change. The engine DLL is amdgpu_wddm_dxvk.dll (was bc250dxvk.dll); AbiVersion and
  *        the Map error mapping are stated precisely (E6, BC250_DXVK_DEVICE_CREATE_INFO).
@@ -412,10 +412,11 @@ IBc250DxvkDevice4 : public IBc250DxvkDevice3 {
     virtual HRESULT STDMETHODCALLTYPE TakeDeferredError() = 0;
 };
 
-/* ABI 1.5: the D3D9 device. Rules E1-E6 hold with IDirect3DDevice9Ex for the D3D11 interfaces. */
+/* ABI 1.5: the D3D9 device. Rules E1-E6 hold with IDirect3DDevice9 for the D3D11 interfaces. */
 MIDL_INTERFACE("6f0e3a52-8c1d-4b7e-9a51-2d8c4f7b9e13")
 IBc250DxvkDevice9 : public IUnknown {
-    /* the engine's IDirect3DDevice9Ex (riid IDirect3DDevice9 or IDirect3DDevice9Ex) */
+    /* the engine's IDirect3DDevice9 (riid IDirect3DDevice9; not Ex: the MANAGED pool serves the runtime's
+       video-memory resources it locks) */
     virtual HRESULT STDMETHODCALLTYPE GetD3D9Device(REFIID riid, void **device) = 0;
     /* the VkImageCreateInfo (format, usage, flags; extent and tiling as given) of a render target surface the
        shell creates on a runtime allocation (E5); E_INVALIDARG when the format needs a conversion image */

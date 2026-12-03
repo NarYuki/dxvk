@@ -92,8 +92,9 @@ namespace dxvk {
     , m_d3d9Options        ( nullptr, m_instance->config() )
     , m_d3d9Interop        ( this )
     , m_d3d9VkExtInterface ( this ) {
+    // Not D3D9Ex: under the DDI the runtime locks video-memory textures and buffers it fills, which the
+    // engine serves from the MANAGED pool, and a D3D9Ex device refuses that pool.
     m_adapters.emplace_back(new D3D9Adapter(this, nullptr, m_instance, adapter, 0, 0));
-    m_d3dCompatibility.set(D3DCompatibility::D3D9Ex);
   }
 
 
